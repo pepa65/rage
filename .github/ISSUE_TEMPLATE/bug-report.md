@@ -10,7 +10,7 @@ assignees: ''
 ## Environment
 
 * OS:
-* rage version:
+* Library and version:
 
 ## What were you trying to do
 

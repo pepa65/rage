@@ -1,8 +1,8 @@
-# How to contribute to `rage`
+# How to contribute to the age libraries
 
 ## Localization
 
-Locale files are stored in the `age/i18n/` and `rage/i18n/` directories. Check
+Locale files are stored in the `age/i18n/` directory. Check
 there to see if your locale already exists!
 
 We use [Fluent](https://projectfluent.org/) for localization; check that website
@@ -25,23 +25,10 @@ To update strings for an existing locale `your-locale`:
 - Compare `age/i18n/en-US/age.ftl` with `age/i18n/your-locale/age.ftl`, and copy
   over any missing strings (look for unique identifiers that don't appear in the
   file for `your-locale`).
-- Compare `rage/i18n/en-US/age.ftl` with `rage/i18n/your-locale/age.ftl`, and
-  copy over any missing strings.
-- Edit `age/i18n/your-locale/age.ftl` and `rage/i18n/your-locale/age.ftl` to
-  replace the English text with the appropriate translations for your locale.
 
-To translate strings into a new locale `your-locale`:
-- Create the directories `age/i18n/your-locale/` and `rage/i18n/your-locale/`.
-- Copy `age/i18n/en-US/age.ftl` to `age/i18n/your-locale/age.ftl`.
-- Copy `rage/i18n/en-US/age.ftl` to `rage/i18n/your-locale/age.ftl`.
-- Edit `age/i18n/your-locale/age.ftl` and `rage/i18n/your-locale/age.ftl` to
-  replace the English text with the appropriate translations for your locale.
+- Translate the copied strings, preserving placeholders and terms.
 
-To test locally, use `cargo run --bin BINARY_NAME -- ARGUMENTS`. If you don't
-have `your-locale` enabled globally, set the `LANG` environment variable to
-force it:
-```
-$ LANG=your-locale cargo run --bin rage -- --help
-$ LANG=your-locale cargo run --bin rage -- ARGUMENTS
-$ LANG=your-locale cargo run --bin rage-keygen -- --help
-```
+For a new locale, copy the English catalog into a new locale directory
+under `age/i18n/`. After changing English messages, run
+`python3 age/i18n/generate_english.py` and include `age/src/english.rs` in
+the same commit. Consumers do not need Python to build the library.

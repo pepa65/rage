@@ -2,8 +2,6 @@
 members = [
     "age",
     "age-core",
-    "age-plugin",
-    "rage",
 ]
 resolver = "3"
 
@@ -15,7 +13,6 @@ repository = "https://github.com/str4d/rage"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
-age = { version = "0.13", path = "age", default-features = false }
 age-core = { version = "0.13", path = "age-core" }
 
 # Dependencies required by the age specification:
@@ -83,13 +80,12 @@ i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"
 rust-embed = "8"
 
-# CLI
-chrono = "0.4"
-clap = { version = "4.3", features = ["derive"] }
+# Optional terminal helpers
 console = { version = "0.16", default-features = false }
-# The CLI disables log timestamps, so omit the `humantime` feature.
-env_logger = { version = "0.11", default-features = false, features = ["auto-color", "regex"] }
-log = "0.4"
+
+# Use upstream's toml-based parser until a crates.io release replaces basic-toml.
+[patch.crates-io]
+i18n-config = { git = "https://github.com/kellpossible/cargo-i18n.git", rev = "2a16fbd4b35968f350966330770d600c17e4c7a8" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
