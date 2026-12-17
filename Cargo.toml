@@ -8,7 +8,7 @@ resolver = "3"
 [workspace.package]
 authors = ["Jack Grigg <thestr4d@gmail.com>"]
 edition = "2024"
-rust-version = "1.87"
+rust-version = "1.89"
 repository = "https://github.com/str4d/rage"
 license = "MIT OR Apache-2.0"
 
@@ -75,17 +75,8 @@ zeroize = "1"
 # Compression
 flate2 = "1"
 
-# Localization
-i18n-embed = { version = "0.16", features = ["fluent-system"] }
-i18n-embed-fl = "0.10"
-rust-embed = "8"
-
 # Optional terminal helpers
 console = { version = "0.16", default-features = false }
-
-# Use upstream's toml-based parser until a crates.io release replaces basic-toml.
-[patch.crates-io]
-i18n-config = { git = "https://github.com/kellpossible/cargo-i18n.git", rev = "2a16fbd4b35968f350966330770d600c17e4c7a8" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }

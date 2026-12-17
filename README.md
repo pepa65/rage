@@ -16,12 +16,12 @@ diagnostics, ASCII armor and support for both hybrid and classic recipients.
 age = { path = "../rage/age", default-features = false, features = ["armor", "legacy"] }
 ```
 
-The default features include localization. Enable `i18n` explicitly when
-using a custom feature set to access `age::localizer()`. This workspace
-pins an upstream i18n-config revision to replace basic-toml. Cargo applies
-patches only at the workspace root. English-only consumers need no patch.
+Diagnostics are English-only. They use ordinary Rust strings and require
+no translation catalog, code generator or Cargo dependency patch.
 
 ## Checks
+
+The minimum supported Rust version and pinned toolchain are Rust 1.89.0.
 
 ```sh
 cargo test --locked --workspace --all-features
@@ -30,7 +30,6 @@ cargo audit --deny warnings
 ```
 
 The test suite includes format vectors and the age testkit. Fuzz targets
-remain in `fuzz/` and `fuzz-afl/`. See [contributing](docs/CONTRIBUTING.md)
-for localization maintenance.
+remain in `fuzz/` and `fuzz-afl/`.
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).

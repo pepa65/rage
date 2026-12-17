@@ -253,15 +253,6 @@ pub use primitives::armor;
 #[cfg_attr(docsrs, doc(cfg(feature = "cli-common")))]
 pub mod cli_common;
 
-#[cfg(not(feature = "i18n"))]
-mod english;
-#[cfg(feature = "i18n")]
-mod i18n;
-#[cfg(feature = "i18n")]
-#[cfg_attr(docsrs, doc(cfg(feature = "i18n")))]
-pub use i18n::localizer;
-mod messages;
-
 //
 // Simple interface
 //

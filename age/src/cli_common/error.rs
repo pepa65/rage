@@ -1,7 +1,7 @@
 use std::fmt;
 use std::io;
 
-use crate::{DecryptError, wfl};
+use crate::DecryptError;
 
 /// Errors that can occur while reading recipients or identities.
 #[derive(Debug)]
@@ -89,54 +89,59 @@ impl fmt::Display for ReadError {
         match self {
             ReadError::EncryptedIdentities(e) => e.fmt(f),
             ReadError::IdentityEncryptedWithoutPassphrase(filename) => {
-                wfl!(
+                write!(
                     f,
-                    "err-read-identity-encrypted-without-passphrase",
-                    filename = filename.as_str(),
+                    "Identity file '{filename}' is encrypted with age but not with a passphrase.",
                 )
             }
-            ReadError::IdentityNotFound(filename) => wfl!(
+            ReadError::IdentityNotFound(filename) => {
+                write!(f, "Identity file not found: {filename}",)
+            }
+            ReadError::InvalidRecipient(recipient) => write!(
                 f,
-                "err-read-identity-not-found",
-                filename = filename.as_str(),
-            ),
-            ReadError::InvalidRecipient(recipient) => wfl!(
-                f,
-                "err-read-invalid-recipient",
+                "Invalid recipient '{recipient}'.",
                 recipient = abbreviate_recipient(recipient),
             ),
-            ReadError::InvalidRecipientEncoding { recipient, reason } => wfl!(
+            ReadError::InvalidRecipientEncoding { recipient, reason } => write!(
                 f,
-                "err-read-invalid-recipient-encoding",
+                "Invalid recipient '{recipient}': {reason}.",
                 recipient = abbreviate_recipient(recipient),
-                reason = reason.to_string(),
             ),
-            ReadError::LegacyEncryptionDisabled => wfl!(f, "err-read-legacy-encryption-disabled"),
+            ReadError::LegacyEncryptionDisabled => write!(
+                f,
+                "This recipient requires legacy encryption, which is disabled in this build."
+            ),
             ReadError::InvalidRecipientsFile {
                 filename,
                 line_number,
-            } => wfl!(
+            } => write!(
                 f,
-                "err-read-invalid-recipients-file",
-                filename = filename.as_str(),
-                line_number = line_number,
+                "Recipients file '{filename}' contains non-recipient data on line {line_number}.",
             ),
             ReadError::Io(e) => write!(f, "{e}"),
-            ReadError::MissingRecipientsFile(filename) => wfl!(
-                f,
-                "err-read-missing-recipients-file",
-                filename = filename.as_str(),
-            ),
-            ReadError::MultipleStdin => wfl!(f, "err-read-multiple-stdin"),
+            ReadError::MissingRecipientsFile(filename) => {
+                write!(f, "Recipients file not found: {filename}",)
+            }
+            ReadError::MultipleStdin => {
+                write!(f, "Standard input can't be used for multiple purposes.")
+            }
             #[cfg(feature = "plugin")]
             ReadError::PluginResolve(e) => write!(f, "{e}"),
             #[cfg(all(feature = "legacy-decrypt", feature = "ssh"))]
             ReadError::RsaModulusTooLarge => {
-                wfl!(f, "err-read-rsa-modulus-too-large", max_size = 4096)
+                write!(
+                    f,
+                    "RSA Modulus Too Large\n\
+             ---------------------\n\
+             OpenSSH supports various RSA modulus sizes, but rage only supports public\n\
+             keys of at most {max_size} bits, to prevent a Denial of Service (DoS) condition\n\
+             when encrypting to untrusted public keys.",
+                    max_size = 4096
+                )
             }
             #[cfg(all(feature = "legacy-decrypt", feature = "ssh"))]
             ReadError::RsaModulusTooSmall => {
-                wfl!(f, "err-read-rsa-modulus-too-small")
+                write!(f, "RSA key size is too small.")
             }
             #[cfg(all(feature = "legacy-decrypt", feature = "ssh"))]
             ReadError::UnsupportedKey(filename, k) => k.display(f, Some(filename.as_str())),

@@ -26,9 +26,7 @@ use super::{
 use crate::{
     Callbacks,
     error::DecryptError,
-    fl,
     util::read::{base64_arg, wrapped_base64},
-    wfl, wlnfl,
 };
 
 /// An SSH private key for decrypting an age file.
@@ -183,36 +181,75 @@ impl UnsupportedKey {
     /// Prints details about this unsupported key.
     pub fn display(&self, f: &mut fmt::Formatter, filename: Option<&str>) -> fmt::Result {
         if let Some(name) = filename {
-            wlnfl!(f, "ssh-unsupported-key", name = name)?;
+            writeln!(f, "Unsupported SSH key: {name}")?;
             writeln!(f)?;
         }
         match self {
-            UnsupportedKey::EncryptedPem => wfl!(
+            UnsupportedKey::EncryptedPem => write!(
                 f,
-                "ssh-insecure-key-format",
-                change_passphrase = "ssh-keygen -o -p",
-                gen_new = "ssh-keygen -o",
+                "Insecure Encrypted Key Format\n\
+             -----------------------------\n\
+             Prior to OpenSSH version 7.8, if a password was set when generating a new\n\
+             DSA, ECDSA, or RSA key, ssh-keygen would encrypt the key using the encrypted\n\
+             PEM format. This encryption format is insecure and should no longer be used.\n\
+             \n\
+             You can migrate your key to the encrypted SSH private key format (which has\n\
+             been supported by OpenSSH since version 6.5, released in January 2014) by\n\
+             changing its passphrase with the following command:\n\
+             \n\
+             \x20   ssh-keygen -o -p\n\
+             \n\
+             If you are using an OpenSSH version between 6.5 and 7.7 (such as the default\n\
+             OpenSSH provided on Ubuntu 18.04 LTS), you can use the following command to\n\
+             force keys to be generated using the new format:\n\
+             \n\
+             \x20   ssh-keygen -o",
             )?,
             UnsupportedKey::EncryptedSsh(cipher) => {
                 let new_issue = format!(
                     "https://github.com/str4d/rage/issues/new?title=Support%20OpenSSH%20key%20encryption%20cipher%20{cipher}",
                 );
-                wfl!(
+                write!(
                     f,
-                    "ssh-unsupported-cipher",
-                    cipher = cipher.as_str(),
-                    new_issue = new_issue.as_str(),
+                    "Unsupported Cipher for Encrypted SSH Key\n\
+             ----------------------------------------\n\
+             OpenSSH internally supports several different ciphers for encrypted keys,\n\
+             but it has only ever directly generated a few of them. rage supports all\n\
+             ciphers that ssh-keygen might generate, and is being updated on a\n\
+             case-by-case basis with support for non-standard ciphers. Your key uses a\n\
+             currently-unsupported cipher ({cipher}).\n\
+             \n\
+             If you would like support for this key type, please open an issue here:\n\
+             \n\
+             {new_issue}",
                 )?;
             }
-            UnsupportedKey::Hardware(key_type) => wfl!(
+            UnsupportedKey::Hardware(key_type) => write!(
                 f,
-                "ssh-unsupported-security-key",
-                key_type = key_type.as_str(),
-                age_plugin_yubikey_url = "https://str4d.xyz/age-plugin-yubikey",
+                "Unsupported SSH Hardware Authenticator\n\
+             --------------------------------------\n\
+             OpenSSH version 8.2p1 added support for FIDO/U2F hardware authenticators,\n\
+             including hardware security keys such as YubiKeys. rage does not work with\n\
+             these SSH key types, because their protocol does not support encryption.\n\
+             This SSH key uses the incompatible type '{key_type}'.\n\
+             \n\
+             If you have a compatible hardware security key, you should use this plugin:\n\
+             \n\
+             https://str4d.xyz/age-plugin-yubikey\n\
+             \n\
+             A hardware security key used with both OpenSSH and this plugin will have a\n\
+             separate SSH public key and age encryption recipient, because the plugin\n\
+             implements the PIV protocol.",
             )?,
-            UnsupportedKey::Type(key_type) => {
-                wfl!(f, "ssh-unsupported-key-type", key_type = key_type.as_str())?
-            }
+            UnsupportedKey::Type(key_type) => write!(
+                f,
+                "Unsupported SSH Key Type\n\
+             ------------------------\n\
+             OpenSSH supports various different key types, but rage only supports a\n\
+             subset of these for backwards compatibility, specifically the 'ssh-rsa'\n\
+             and 'ssh-ed25519' key types. This SSH key uses the unsupported key type\n\
+             '{key_type}'."
+            )?,
         }
         Ok(())
     }
@@ -310,8 +347,8 @@ impl<C: Callbacks> crate::Identity for DecryptableIdentity<C> {
         match &self.identity {
             Identity::Unencrypted(key) => key.unwrap_stanza(stanza),
             Identity::Encrypted(enc) => {
-                let passphrase = self.callbacks.request_passphrase(&fl!(
-                    "ssh-passphrase-prompt",
+                let passphrase = self.callbacks.request_passphrase(&format!(
+                    "Type passphrase for OpenSSH key '{filename}'",
                     filename = enc.filename.as_deref().unwrap_or_default()
                 ))?;
                 let decrypted = match enc.decrypt(passphrase) {

@@ -11,8 +11,10 @@ use std::os::unix::fs::OpenOptionsExt;
 use is_terminal::IsTerminal;
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::{fl, util::LINE_ENDING, wfl, wlnfl};
+use crate::util::LINE_ENDING;
 
+const TRUNCATED: &[u8] =
+    b"truncated; use a pipe, a redirect, or -o/--output to decrypt the entire file";
 const SHORT_OUTPUT_LENGTH: usize = 20 * 80;
 
 #[derive(Debug)]
@@ -28,20 +30,23 @@ impl fmt::Display for FileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DenyBinaryOutput => {
-                wlnfl!(f, "err-deny-binary-output")?;
-                wfl!(f, "rec-deny-binary-output")
+                writeln!(f, "refusing to output binary to the terminal.")?;
+                write!(f, "Did you mean to use -a/--armor? Force with '-o -'.")
             }
             Self::DenyOverwriteFile(filename) => {
-                wfl!(f, "err-deny-overwrite-file", filename = filename.as_str())
+                write!(f, "refusing to overwrite existing file '{filename}'.")
             }
             Self::DetectedBinaryOutput => {
-                wlnfl!(f, "err-detected-binary")?;
-                wfl!(f, "rec-detected-binary")
+                writeln!(
+                    f,
+                    "detected unprintable data; refusing to output to the terminal."
+                )?;
+                write!(f, "Force with '-o -'.")
             }
             Self::InvalidFilename(filename) => {
-                wfl!(f, "err-invalid-filename", filename = filename.as_str())
+                write!(f, "invalid filename '{filename}'.")
             }
-            Self::MissingDirectory(path) => wfl!(f, "err-missing-directory", path = path.as_str()),
+            Self::MissingDirectory(path) => write!(f, "directory '{path}' does not exist."),
         }
     }
 }
@@ -230,7 +235,7 @@ impl Write for StdoutWriter {
                     if !self.truncated {
                         self.inner.write_all(LINE_ENDING.as_bytes())?;
                         self.inner.write_all(b"[")?;
-                        self.inner.write_all(fl!("cli-truncated-tty").as_bytes())?;
+                        self.inner.write_all(TRUNCATED)?;
                         self.inner.write_all(b"]")?;
                         self.inner.write_all(LINE_ENDING.as_bytes())?;
                         self.truncated = true;
@@ -258,7 +263,7 @@ impl Write for StdoutWriter {
                     if !self.truncated {
                         self.inner.write_all(LINE_ENDING.as_bytes())?;
                         self.inner.write_all(b"[")?;
-                        self.inner.write_all(fl!("cli-truncated-tty").as_bytes())?;
+                        self.inner.write_all(TRUNCATED)?;
                         self.inner.write_all(b"]")?;
                         self.inner.write_all(LINE_ENDING.as_bytes())?;
                         self.truncated = true;
@@ -399,11 +404,9 @@ impl OutputWriter {
                 // don't try to parse it as UTF-8 in StdoutWriter and perhaps reject it.
                 format = OutputFormat::Binary;
             }
-        } else if is_tty {
-            if let OutputFormat::Binary = format {
-                // If output == Some("-") then this error is skipped.
-                return Err(io::Error::other(FileError::DenyBinaryOutput));
-            }
+        } else if is_tty && let OutputFormat::Binary = format {
+            // If output == Some("-") then this error is skipped.
+            return Err(io::Error::other(FileError::DenyBinaryOutput));
         }
 
         Ok(OutputWriter::Stdout(StdoutWriter::new(

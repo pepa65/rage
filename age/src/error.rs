@@ -4,8 +4,6 @@ use std::collections::HashSet;
 use std::fmt;
 use std::io;
 
-use crate::{wfl, wlnfl};
-
 #[cfg(feature = "plugin")]
 use age_core::format::Stanza;
 
@@ -41,30 +39,28 @@ impl fmt::Display for IdentityFileConvertError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             IdentityFileConvertError::FailedToWriteOutput(e) => {
-                wfl!(f, "err-failed-to-write-output", err = e.to_string())
+                write!(f, "Failed to write to output: {e}")
             }
             #[cfg(feature = "plugin")]
             IdentityFileConvertError::IdentityFileContainsPlugin {
                 filename,
                 plugin_name,
             } => {
-                wlnfl!(
+                writeln!(
                     f,
-                    "err-identity-file-contains-plugin",
+                    "Identity file '{filename}' contains identities for 'age-plugin-{plugin_name}'.",
                     filename = filename.as_deref().unwrap_or_default(),
-                    plugin_name = plugin_name.as_str(),
                 )?;
-                wfl!(
+                write!(
                     f,
-                    "rec-identity-file-contains-plugin",
-                    plugin_name = plugin_name.as_str(),
+                    "Try using 'age-plugin-{plugin_name}' to convert this identity to a recipient.",
                 )
             }
             IdentityFileConvertError::NoIdentities { filename } => match filename {
                 Some(filename) => {
-                    wfl!(f, "err-no-identities-in-file", filename = filename.as_str())
+                    write!(f, "No identities found in file '{filename}'.")
                 }
-                None => wfl!(f, "err-no-identities-in-stdin"),
+                None => write!(f, "No identities found in standard input."),
             },
         }
     }
@@ -135,22 +131,19 @@ impl fmt::Display for PluginError {
             PluginError::Identity {
                 binary_name,
                 message,
-            } => wfl!(
+            } => write!(
                 f,
-                "err-plugin-identity",
+                "'{plugin_name}' couldn't use an identity: {message}",
                 plugin_name = binary_name.as_str(),
-                message = message.as_str(),
             ),
             PluginError::Recipient {
                 binary_name,
                 recipient,
                 message,
-            } => wfl!(
+            } => write!(
                 f,
-                "err-plugin-recipient",
+                "'{plugin_name}' couldn't use recipient {recipient}: {message}",
                 plugin_name = binary_name.as_str(),
-                recipient = recipient.as_str(),
-                message = message.as_str(),
             ),
             PluginError::Other {
                 kind,
@@ -256,44 +249,47 @@ impl fmt::Display for EncryptError {
                 match (l_labels.is_empty(), r_labels.is_empty()) {
                     (true, true) => unreachable!("labels are compatible"),
                     (false, true) => {
-                        wfl!(
+                        write!(
                             f,
-                            "err-incompatible-recipients-oneway",
+                            "Cannot encrypt to a recipient with labels '{labels}' alongside a recipient with no labels",
                             labels = print_labels(l_labels),
                         )
                     }
                     (true, false) => {
-                        wfl!(
+                        write!(
                             f,
-                            "err-incompatible-recipients-oneway",
+                            "Cannot encrypt to a recipient with labels '{labels}' alongside a recipient with no labels",
                             labels = print_labels(r_labels),
                         )
                     }
-                    (false, false) => wfl!(
+                    (false, false) => write!(
                         f,
-                        "err-incompatible-recipients-twoway",
+                        "Cannot encrypt to a recipient with labels '{left}' alongside a recipient with labels '{right}'",
                         left = print_labels(l_labels),
                         right = print_labels(r_labels),
                     ),
                 }
             }
-            EncryptError::InvalidRecipientLabels(labels) => wfl!(
+            EncryptError::InvalidRecipientLabels(labels) => write!(
                 f,
-                "err-invalid-recipient-labels",
+                "The first recipient requires one or more invalid labels: '{labels}'",
                 labels = print_labels(labels),
             ),
             EncryptError::Io(e) => e.fmt(f),
-            EncryptError::LegacyEncryptionDisabled => wfl!(f, "err-legacy-encryption-disabled"),
-            EncryptError::MissingRecipients => wfl!(f, "err-missing-recipients"),
+            EncryptError::LegacyEncryptionDisabled => write!(
+                f,
+                "A classic identity's recipient requires legacy encryption, which is disabled in this build."
+            ),
+            EncryptError::MissingRecipients => write!(f, "Missing recipients."),
             EncryptError::MixedRecipientAndPassphrase => {
-                wfl!(f, "err-mixed-recipient-passphrase")
+                write!(f, "scrypt::Recipient can't be used with other recipients.")
             }
             #[cfg(feature = "plugin")]
             EncryptError::Plugin(errors) => match &errors[..] {
                 [] => unreachable!(),
                 [e] => write!(f, "{e}"),
                 _ => {
-                    wlnfl!(f, "err-plugin-multiple")?;
+                    writeln!(f, "Plugin returned multiple errors:")?;
                     for e in errors {
                         writeln!(f, "- {e}")?;
                     }
@@ -376,26 +372,26 @@ impl Clone for DecryptError {
 impl fmt::Display for DecryptError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DecryptError::DecryptionFailed => wfl!(f, "err-decryption-failed"),
+            DecryptError::DecryptionFailed => write!(f, "Decryption failed"),
             DecryptError::ExcessiveWork { required, target } => {
-                wlnfl!(f, "err-excessive-work")?;
-                wfl!(
+                writeln!(f, "Excessive work parameter for passphrase.")?;
+                write!(
                     f,
-                    "rec-excessive-work",
+                    "Decryption would take around {duration} seconds.",
                     duration = (1 << (required - target)),
                 )
             }
-            DecryptError::InvalidHeader => wfl!(f, "err-header-invalid"),
-            DecryptError::InvalidMac => wfl!(f, "err-header-mac-invalid"),
+            DecryptError::InvalidHeader => write!(f, "Header is invalid"),
+            DecryptError::InvalidMac => write!(f, "Header MAC is invalid"),
             DecryptError::Io(e) => e.fmt(f),
-            DecryptError::KeyDecryptionFailed => wfl!(f, "err-key-decryption"),
-            DecryptError::NoMatchingKeys => wfl!(f, "err-no-matching-keys"),
+            DecryptError::KeyDecryptionFailed => write!(f, "Failed to decrypt an encrypted key"),
+            DecryptError::NoMatchingKeys => write!(f, "No matching keys found"),
             #[cfg(feature = "plugin")]
             DecryptError::Plugin(errors) => match &errors[..] {
                 [] => unreachable!(),
                 [e] => write!(f, "{e}"),
                 _ => {
-                    wlnfl!(f, "err-plugin-multiple")?;
+                    writeln!(f, "Plugin returned multiple errors:")?;
                     for e in errors {
                         writeln!(f, "- {e}")?;
                     }
@@ -405,8 +401,8 @@ impl fmt::Display for DecryptError {
             #[cfg(feature = "plugin")]
             DecryptError::PluginResolve(e) => e.fmt(f),
             DecryptError::UnknownFormat => {
-                wlnfl!(f, "err-unknown-format")?;
-                wfl!(f, "rec-unknown-format")
+                writeln!(f, "Unknown age format.")?;
+                write!(f, "Have you tried upgrading to the latest version?")
             }
         }
     }

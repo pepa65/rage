@@ -2,7 +2,7 @@
 
 use std::{cell::Cell, io};
 
-use crate::{Callbacks, DecryptError, Decryptor, EncryptError, IdentityFile, fl, scrypt};
+use crate::{Callbacks, DecryptError, Decryptor, EncryptError, IdentityFile, scrypt};
 
 /// An encrypted age identity file.
 ///
@@ -45,8 +45,8 @@ impl<R: io::Read, C: Callbacks> EncryptedIdentity<R, C> {
     ///
     /// The provided filename (if any) will be used in the passphrase request message.
     pub fn decrypt(self, filename: Option<&str>) -> Result<IdentityFile<C>, DecryptError> {
-        let passphrase = match self.callbacks.request_passphrase(&fl!(
-            "encrypted-passphrase-prompt",
+        let passphrase = match self.callbacks.request_passphrase(&format!(
+            "Type passphrase for encrypted identity '{filename}'",
             filename = filename.unwrap_or_default()
         )) {
             Some(passphrase) => passphrase,
@@ -190,8 +190,7 @@ impl<R: io::Read, C: Callbacks> Identity<R, C> {
                 // If we requested a passphrase to decrypt, and none of the identities
                 // matched, warn the user.
                 if requested_passphrase && result.is_none() {
-                    identity_file.callbacks.display_message(&fl!(
-                        "encrypted-warn-no-match",
+                    identity_file.callbacks.display_message(&format!("Warning: encrypted identity file '{filename}' didn't match file's recipients",
                         filename = self.filename.as_deref().unwrap_or_default()
                     ));
                 }

@@ -37,10 +37,6 @@ See the [documentation](https://docs.rs/age) for examples.
 
 - `cli-common` enables common helper functions for building age CLI tools.
 
-- `i18n` (enabled by default) enables localized diagnostics and `age::localizer()`.
-  Disable default features for English-only diagnostics without Fluent or
-  embedded translations. Enable `legacy` separately if you need classic keys.
-
 - `legacy-decrypt` (enabled by default) enables decryption APIs for legacy identity
   kinds, specifically the non-post-quantum `age::{x25519, ssh}`.
 

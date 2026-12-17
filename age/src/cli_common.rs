@@ -13,7 +13,7 @@ use rpassword::prompt_password;
 use std::io;
 use subtle::ConstantTimeEq;
 
-use crate::{Callbacks, fl};
+use crate::Callbacks;
 
 mod error;
 pub use error::ReadError;
@@ -112,16 +112,14 @@ pub fn read_secret(
 
     if let Some(mut input) = input {
         // User-set or default pinentry binary is available!
-        let mismatch_error = fl!("cli-secret-input-mismatch");
-        let empty_error = fl!("cli-secret-input-required");
         input
             .with_description(description)
             .with_prompt(prompt)
             .with_timeout(30);
         if let Some(confirm_prompt) = confirm {
-            input.with_confirmation(confirm_prompt, &mismatch_error);
+            input.with_confirmation(confirm_prompt, "Inputs do not match");
         } else {
-            input.required(&empty_error);
+            input.required("Input is required");
         }
         input.interact()
     } else {
@@ -139,7 +137,7 @@ pub fn read_secret(
             ) {
                 return Err(pinentry::Error::Io(io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    fl!("cli-secret-input-mismatch"),
+                    "Inputs do not match",
                 )));
             }
         } else if passphrase.expose_secret().is_empty() {
@@ -170,7 +168,7 @@ impl Callbacks for UiCallbacks {
     }
 
     fn request_passphrase(&self, description: &str) -> Option<SecretString> {
-        read_secret(description, &fl!("cli-passphrase-prompt"), None).ok()
+        read_secret(description, "Passphrase", None).ok()
     }
 }
 
@@ -207,9 +205,9 @@ impl Passphrase {
 /// Reads a passphrase from stdin, or generates a secure one if none is provided.
 pub fn read_or_generate_passphrase() -> pinentry::Result<Passphrase> {
     let res = read_secret(
-        &fl!("cli-passphrase-desc"),
-        &fl!("cli-passphrase-prompt"),
-        Some(&fl!("cli-passphrase-confirm")),
+        "Type passphrase (leave empty to autogenerate a secure one)",
+        "Passphrase",
+        Some("Confirm passphrase"),
     )?;
 
     if res.expose_secret().is_empty() {

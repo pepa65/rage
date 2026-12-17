@@ -22,7 +22,6 @@ age-core.workspace = true
 base64.workspace = true
 chacha20poly1305.workspace = true
 hmac.workspace = true
-i18n-embed = { workspace = true, optional = true }
 rand.workspace = true
 
 # OpenSSH-specific dependencies:
@@ -51,11 +50,9 @@ cipher = { version = "0.5", features = ["alloc", "zeroize"] }
 cookie-factory.workspace = true
 hkdf.workspace = true
 hpke.workspace = true
-i18n-embed-fl = { workspace = true, optional = true }
 ml-kem.workspace = true
 nom.workspace = true
 p256.workspace = true
-rust-embed = { workspace = true, optional = true }
 scrypt.workspace = true
 # scrypt does not forward Salsa20's zeroize feature.
 salsa20 = { version = "0.11", features = ["zeroize"] }
@@ -106,11 +103,10 @@ test-case = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [features]
-default = ["i18n", "legacy"]
+default = ["legacy"]
 armor = []
 async = ["dep:futures", "dep:memchr"]
 cli-common = ["dep:console", "dep:is-terminal", "dep:pinentry", "dep:rpassword"]
-i18n = ["dep:i18n-embed", "dep:i18n-embed-fl", "dep:rust-embed"]
 legacy = ["legacy-decrypt"]
 legacy-decrypt = []
 plugin = ["age-core/plugin", "dep:which", "dep:wsl"]

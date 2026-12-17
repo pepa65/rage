@@ -443,7 +443,7 @@ impl<R> StreamReader<R> {
                     assert!(last);
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidData,
-                        crate::fl!("err-stream-last-chunk-empty"),
+                        "Last STREAM chunk is empty. Please report this, and/or try an older rage version.",
                     ));
                 }
                 (Ok(chunk), _) => Some(chunk),
@@ -593,7 +593,7 @@ impl<R: Read + Seek> StreamReader<R> {
                     if num_chunks > 1 && last_plaintext.expose_secret().is_empty() {
                         return Err(io::Error::new(
                             io::ErrorKind::InvalidData,
-                            crate::fl!("err-stream-last-chunk-empty"),
+                            "Last STREAM chunk is empty. Please report this, and/or try an older rage version.",
                         ));
                     }
                     Ok(ct_len - num_chunks * TAG_SIZE as u64)

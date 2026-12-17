@@ -24,7 +24,6 @@ use std::time::{Duration, SystemTime};
 use crate::{
     Callbacks,
     error::{DecryptError, EncryptError, PluginError},
-    fl, wfl, wlnfl,
 };
 
 // Plugin HRPs are age1[name] and AGE-PLUGIN-[NAME]-
@@ -78,8 +77,8 @@ impl SlowPluginGuard {
                 // If we've waited long enough, emit the progress message and exit.
                 match SystemTime::now().duration_since(start) {
                     Ok(end) if end >= TEN_SECONDS => {
-                        callbacks.display_message(&fl!(
-                            "plugin-waiting-on-binary",
+                        callbacks.display_message(&format!(
+                            "Waiting for {binary_name}...",
                             binary_name = plugin_binary_name,
                         ));
                         break;
@@ -305,13 +304,19 @@ struct PluginDiedError {
 
 impl fmt::Display for PluginDiedError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        wlnfl!(
+        writeln!(
             f,
-            "err-plugin-died",
+            "'{plugin_name}' unexpectedly died.",
             plugin_name = self.binary_name.as_str(),
         )?;
-        wlnfl!(f, "rec-plugin-died-1", env_var = "AGEDEBUG=plugin")?;
-        wfl!(f, "rec-plugin-died-2")
+        writeln!(
+            f,
+            "If you are developing a plugin, run with AGEDEBUG=plugin for more information."
+        )?;
+        write!(
+            f,
+            "Warning: this prints private encryption key material to standard error."
+        )
     }
 }
 
@@ -759,11 +764,15 @@ impl fmt::Display for ResolveError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ResolveError::InvalidPluginName { name } => {
-                wfl!(f, "err-invalid-plugin-name", name = name.as_str())
+                write!(f, "Invalid plugin name '{name}'.")
             }
             ResolveError::MissingPlugin { binary_name } => {
-                wlnfl!(f, "err-missing-plugin", plugin_name = binary_name.as_str())?;
-                wfl!(f, "rec-missing-plugin")
+                writeln!(
+                    f,
+                    "Could not find '{plugin_name}' on the PATH.",
+                    plugin_name = binary_name.as_str()
+                )?;
+                write!(f, "Have you installed the plugin?")
             }
         }
     }
