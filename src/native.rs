@@ -24,10 +24,10 @@ pub(crate) const TAGPQ_RECIPIENT_PREFIX: bech32::Hrp = bech32::Hrp::parse_unchec
 
 /// Derives a tag for the tagged age recipient formats.
 fn stanza_tag(ikm: &[u8], salt: &str) -> [u8; 4] {
-    let (tag, _) = Hkdf::<Sha256>::extract(Some(salt.as_bytes()), ikm);
-    tag[..4].try_into().expect("correct length")
+	let (tag, _) = Hkdf::<Sha256>::extract(Some(salt.as_bytes()), ikm);
+	tag[..4].try_into().expect("correct length")
 }
 
 fn label_pq_only() -> HashSet<String> {
-    ["postquantum".into()].into_iter().collect()
+	["postquantum".into()].into_iter().collect()
 }

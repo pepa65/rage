@@ -3,10 +3,10 @@
 use crate::core::secrecy::{ExposeSecret, SecretString};
 use pinentry::{ConfirmationDialog, PassphraseInput};
 use rand::{
-    CryptoRng,
-    distr::{Distribution, Uniform},
-    rand_core::UnwrapErr,
-    rngs::SysRng,
+	CryptoRng,
+	distr::{Distribution, Uniform},
+	rand_core::UnwrapErr,
+	rngs::SysRng,
 };
 use rpassword::prompt_password;
 
@@ -30,54 +30,52 @@ const BIP39_WORDLIST: &str = include_str!("../assets/bip39-english.txt");
 
 /// A guard that helps to ensure that standard input is only used once.
 pub struct StdinGuard {
-    stdin_used: bool,
+	stdin_used: bool,
 }
 
 impl StdinGuard {
-    /// Constructs a new `StdinGuard`.
-    ///
-    /// `input_is_stdin` should be set to `true` if standard input is being used for
-    /// plaintext input during encryption, or ciphertext input during decryption.
-    pub fn new(input_is_stdin: bool) -> Self {
-        Self {
-            stdin_used: input_is_stdin,
-        }
-    }
+	/// Constructs a new `StdinGuard`.
+	///
+	/// `input_is_stdin` should be set to `true` if standard input is being used for
+	/// plaintext input during encryption, or ciphertext input during decryption.
+	pub fn new(input_is_stdin: bool) -> Self {
+		Self { stdin_used: input_is_stdin }
+	}
 
-    fn open(&mut self, filename: String) -> Result<file_io::InputReader, ReadError> {
-        let input = file_io::InputReader::new(Some(filename))?;
-        if matches!(input, file_io::InputReader::Stdin(_)) {
-            if self.stdin_used {
-                return Err(ReadError::MultipleStdin);
-            }
-            self.stdin_used = true;
-        }
-        Ok(input)
-    }
+	fn open(&mut self, filename: String) -> Result<file_io::InputReader, ReadError> {
+		let input = file_io::InputReader::new(Some(filename))?;
+		if matches!(input, file_io::InputReader::Stdin(_)) {
+			if self.stdin_used {
+				return Err(ReadError::MultipleStdin);
+			}
+			self.stdin_used = true;
+		}
+		Ok(input)
+	}
 }
 
 fn confirm(query: &str, ok: &str, cancel: Option<&str>) -> pinentry::Result<bool> {
-    if let Some(mut input) = ConfirmationDialog::with_default_binary() {
-        // pinentry binary is available!
-        input.with_ok(ok).with_timeout(30);
-        if let Some(cancel) = cancel {
-            input.with_cancel(cancel);
-        }
-        input.confirm(query)
-    } else {
-        // Fall back to CLI interface.
-        let term = console::Term::stderr();
-        let initial = format!("{query}: (y/n) ");
-        loop {
-            term.write_str(&initial)?;
-            let response = term.read_line()?.to_lowercase();
-            if ["y", "yes"].contains(&response.as_str()) {
-                break Ok(true);
-            } else if ["n", "no"].contains(&response.as_str()) {
-                break Ok(false);
-            }
-        }
-    }
+	if let Some(mut input) = ConfirmationDialog::with_default_binary() {
+		// pinentry binary is available!
+		input.with_ok(ok).with_timeout(30);
+		if let Some(cancel) = cancel {
+			input.with_cancel(cancel);
+		}
+		input.confirm(query)
+	} else {
+		// Fall back to CLI interface.
+		let term = console::Term::stderr();
+		let initial = format!("{query}: (y/n) ");
+		loop {
+			term.write_str(&initial)?;
+			let response = term.read_line()?.to_lowercase();
+			if ["y", "yes"].contains(&response.as_str()) {
+				break Ok(true);
+			} else if ["n", "no"].contains(&response.as_str()) {
+				break Ok(false);
+			}
+		}
+	}
 }
 
 /// Requests a secret from the user.
@@ -97,55 +95,39 @@ fn confirm(query: &str, ok: &str, cancel: Option<&str>) -> pinentry::Result<bool
 /// - `confirm` is an optional short phrase such as "Confirm passphrase". Setting it
 ///   enables input confirmation.
 /// - If `confirm.is_some()` then an empty secret is allowed.
-pub fn read_secret(
-    description: &str,
-    prompt: &str,
-    confirm: Option<&str>,
-) -> pinentry::Result<SecretString> {
-    // Check for the pinentry environment variable. If it's not present try to use the default
-    // binary.
-    let input = if let Ok(pinentry) = std::env::var("PINENTRY_PROGRAM") {
-        PassphraseInput::with_binary(pinentry)
-    } else {
-        PassphraseInput::with_default_binary()
-    };
+pub fn read_secret(description: &str, prompt: &str, confirm: Option<&str>) -> pinentry::Result<SecretString> {
+	// Check for the pinentry environment variable. If it's not present try to use the default
+	// binary.
+	let input = if let Ok(pinentry) = std::env::var("PINENTRY_PROGRAM") {
+		PassphraseInput::with_binary(pinentry)
+	} else {
+		PassphraseInput::with_default_binary()
+	};
 
-    if let Some(mut input) = input {
-        // User-set or default pinentry binary is available!
-        input
-            .with_description(description)
-            .with_prompt(prompt)
-            .with_timeout(30);
-        if let Some(confirm_prompt) = confirm {
-            input.with_confirmation(confirm_prompt, "Inputs do not match");
-        } else {
-            input.required("Input is required");
-        }
-        input.interact()
-    } else {
-        // Fall back to CLI interface.
-        let passphrase = prompt_password(format!("{description}: ")).map(SecretString::from)?;
-        if let Some(confirm_prompt) = confirm {
-            let confirm_passphrase =
-                prompt_password(format!("{confirm_prompt}: ")).map(SecretString::from)?;
+	if let Some(mut input) = input {
+		// User-set or default pinentry binary is available!
+		input.with_description(description).with_prompt(prompt).with_timeout(30);
+		if let Some(confirm_prompt) = confirm {
+			input.with_confirmation(confirm_prompt, "Inputs do not match");
+		} else {
+			input.required("Input is required");
+		}
+		input.interact()
+	} else {
+		// Fall back to CLI interface.
+		let passphrase = prompt_password(format!("{description}: ")).map(SecretString::from)?;
+		if let Some(confirm_prompt) = confirm {
+			let confirm_passphrase = prompt_password(format!("{confirm_prompt}: ")).map(SecretString::from)?;
 
-            if !bool::from(
-                passphrase
-                    .expose_secret()
-                    .as_bytes()
-                    .ct_eq(confirm_passphrase.expose_secret().as_bytes()),
-            ) {
-                return Err(pinentry::Error::Io(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "Inputs do not match",
-                )));
-            }
-        } else if passphrase.expose_secret().is_empty() {
-            return Err(pinentry::Error::Cancelled);
-        }
+			if !bool::from(passphrase.expose_secret().as_bytes().ct_eq(confirm_passphrase.expose_secret().as_bytes())) {
+				return Err(pinentry::Error::Io(io::Error::new(io::ErrorKind::InvalidInput, "Inputs do not match")));
+			}
+		} else if passphrase.expose_secret().is_empty() {
+			return Err(pinentry::Error::Cancelled);
+		}
 
-        Ok(passphrase)
-    }
+		Ok(passphrase)
+	}
 }
 
 /// Implementation of age callbacks that makes requests to the user via the UI.
@@ -153,66 +135,47 @@ pub fn read_secret(
 pub struct UiCallbacks;
 
 impl Callbacks for UiCallbacks {
-    fn display_message(&self, message: &str) {
-        eprintln!("{message}");
-    }
+	fn display_message(&self, message: &str) {
+		eprintln!("{message}");
+	}
 
-    fn confirm(&self, message: &str, yes_string: &str, no_string: Option<&str>) -> Option<bool> {
-        confirm(message, yes_string, no_string).ok()
-    }
+	fn confirm(&self, message: &str, yes_string: &str, no_string: Option<&str>) -> Option<bool> {
+		confirm(message, yes_string, no_string).ok()
+	}
 
-    fn request_public_string(&self, description: &str) -> Option<String> {
-        let term = console::Term::stderr();
-        term.write_str(description).ok()?;
-        term.read_line().ok().filter(|s| !s.is_empty())
-    }
+	fn request_public_string(&self, description: &str) -> Option<String> {
+		let term = console::Term::stderr();
+		term.write_str(description).ok()?;
+		term.read_line().ok().filter(|s| !s.is_empty())
+	}
 
-    fn request_passphrase(&self, description: &str) -> Option<SecretString> {
-        read_secret(description, "Passphrase", None).ok()
-    }
+	fn request_passphrase(&self, description: &str) -> Option<SecretString> {
+		read_secret(description, "Passphrase", None).ok()
+	}
 }
 
 /// A passphrase.
 pub enum Passphrase {
-    /// Typed by the user.
-    Typed(SecretString),
-    /// Generated.
-    Generated(SecretString),
+	/// Typed by the user.
+	Typed(SecretString),
+	/// Generated.
+	Generated(SecretString),
 }
 
 impl Passphrase {
-    /// Generates a secure passphrase.
-    pub fn random<R: CryptoRng>(mut rng: R) -> Self {
-        let between = Uniform::try_from(0..2048).expect("valid");
-        let new_passphrase = (0..10)
-            .map(|_| {
-                BIP39_WORDLIST
-                    .lines()
-                    .nth(between.sample(&mut rng))
-                    .expect("index is in range")
-            })
-            .fold(String::new(), |acc, s| {
-                if acc.is_empty() {
-                    acc + s
-                } else {
-                    acc + "-" + s
-                }
-            });
-        Passphrase::Generated(SecretString::from(new_passphrase))
-    }
+	/// Generates a secure passphrase.
+	pub fn random<R: CryptoRng>(mut rng: R) -> Self {
+		let between = Uniform::try_from(0..2048).expect("valid");
+		let new_passphrase = (0..10)
+			.map(|_| BIP39_WORDLIST.lines().nth(between.sample(&mut rng)).expect("index is in range"))
+			.fold(String::new(), |acc, s| if acc.is_empty() { acc + s } else { acc + "-" + s });
+		Passphrase::Generated(SecretString::from(new_passphrase))
+	}
 }
 
 /// Reads a passphrase from stdin, or generates a secure one if none is provided.
 pub fn read_or_generate_passphrase() -> pinentry::Result<Passphrase> {
-    let res = read_secret(
-        "Type passphrase (leave empty to autogenerate a secure one)",
-        "Passphrase",
-        Some("Confirm passphrase"),
-    )?;
+	let res = read_secret("Type passphrase (leave empty to autogenerate a secure one)", "Passphrase", Some("Confirm passphrase"))?;
 
-    if res.expose_secret().is_empty() {
-        Ok(Passphrase::random(UnwrapErr(SysRng)))
-    } else {
-        Ok(Passphrase::Typed(res))
-    }
+	if res.expose_secret().is_empty() { Ok(Passphrase::random(UnwrapErr(SysRng))) } else { Ok(Passphrase::Typed(res)) }
 }

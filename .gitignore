@@ -1,5 +1,2 @@
-# CLion IDE
-.idea
-
-/target
-**/*.rs.bk
+/target/
+/rage
