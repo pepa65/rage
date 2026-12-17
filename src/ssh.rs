@@ -406,10 +406,9 @@ mod read_ssh {
 		// the ciphertext without tag, and the tag is just appended to the encoding. So
 		// you can only parse the full data structure by interpreting the encryption
 		// header.
-		let expected_remainder =
-			encryption
-				.as_ref()
-				.map_or(0, |(cipher_res, _)| if let CipherResult::Supported(cipher) = cipher_res { cipher.auth_len() } else { 0 });
+		let expected_remainder = encryption
+			.as_ref()
+			.map_or(0, |(cipher_res, _)| if let CipherResult::Supported(cipher) = cipher_res { cipher.auth_len() } else { 0 });
 
 		move |input: &[u8]| match &encryption {
 			None => map_parser(string, openssh_unencrypted_privkey(ssh_key)).parse_complete(input),
