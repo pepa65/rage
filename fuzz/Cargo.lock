@@ -16,8 +16,8 @@ dependencies = [
 name = "age"
 version = "0.13.0"
 dependencies = [
- "age-core",
  "base64",
+ "base64ct",
  "bech32",
  "chacha20poly1305",
  "cipher",
@@ -25,6 +25,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "hpke",
+ "io_tee",
  "ml-kem",
  "nom",
  "p256",
@@ -32,6 +33,7 @@ dependencies = [
  "rand",
  "salsa20",
  "scrypt",
+ "secrecy",
  "sha2",
  "sha3",
  "subtle",
@@ -40,28 +42,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "age-core"
-version = "0.13.0"
-dependencies = [
- "base64ct",
- "bech32",
- "chacha20poly1305",
- "cookie-factory",
- "hkdf",
- "hpke",
- "io_tee",
- "nom",
- "rand",
- "secrecy",
- "sha2",
-]
-
-[[package]]
 name = "age-fuzz"
 version = "0.0.0"
 dependencies = [
  "age",
- "age-core",
  "cookie-factory",
  "libfuzzer-sys",
 ]

@@ -21,7 +21,6 @@ jobs:
       - name: Run tests
         run: >
           cargo test --locked
-          --workspace
           --features '
           armor
           async
@@ -43,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: >
-          cargo test --locked -p age --no-default-features
+          cargo test --locked --no-default-features
           --features 'armor async cli-common plugin ssh unstable ${{ matrix.legacy }}'
 
   build:
@@ -61,14 +60,13 @@ jobs:
         run: rustup target add ${{ matrix.target }}
       - run: cargo fetch
       - name: Build for target
-        working-directory: ./age
         run: cargo build --verbose --no-default-features --target ${{ matrix.target }}
 
   libraries:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo check --locked --workspace --all-targets --all-features
-      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-      - run: cargo doc --locked --workspace --no-deps --all-features --document-private-items
+      - run: cargo check --locked --all-targets --all-features
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo doc --locked --no-deps --all-features --document-private-items
       - run: cargo fmt --all -- --check

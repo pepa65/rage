@@ -1,50 +1,56 @@
-[workspace]
-members = [
-    "age",
-    "age-core",
-]
-resolver = "3"
-
-[workspace.package]
+[package]
+name = "age"
+description = "A simple, secure, and modern encryption library."
+version = "0.13.0"
 authors = ["Jack Grigg <thestr4d@gmail.com>"]
 edition = "2024"
 rust-version = "1.89"
 repository = "https://github.com/str4d/rage"
 license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["rage", "encryption"]
+categories = ["cryptography"]
 
-[workspace.dependencies]
-age-core = { version = "0.13", path = "age-core" }
+[badges]
+maintenance = { status = "experimental" }
 
-# Dependencies required by the age specification:
-# - Base64 from RFC 4648
+[dependencies]
+# Dependencies exposed in a public API:
+# (Breaking upgrades to these require a breaking upgrade to this crate.)
 base64 = { version = "0.23", default-features = false, features = ["std"] }
-base64ct = "1"
-
-# - ChaCha20-Poly1305 from RFC 7539
 chacha20poly1305 = { version = "0.11", default-features = false, features = [
     "alloc",
     "zeroize",
 ] }
-
-# - SHA3-256 from FIPS 202
-sha3 = { version = "0.12", features = ["zeroize"] }
-
-# - ML-KEM from FIPS 203
-ml-kem = { version = "0.3", features = ["zeroize"] }
-
-# - X25519 from RFC 7748
-x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
-
-# - P-256
-p256 = { version = "0.14", default-features = false, features = ["arithmetic"] }
-
-# - HKDF from RFC 5869 with SHA-256
-# - HMAC from RFC 2104 with SHA-256
-hkdf = "0.13"
 hmac = { version = "0.13", features = ["zeroize"] }
-sha2 = { version = "0.11", features = ["zeroize"] }
+rand = "0.10"
 
-# - HPKE from RFC 9180
+base64ct = "1"
+io_tee = "0.1.1"
+secrecy = "0.10"
+tempfile = { version = "3.2.0", optional = true }
+
+# - RSAES-OAEP from RFC 8017 with SHA-256 and MGF1
+rsa = { version = "0.10", default-features = false, features = [
+    "encoding",
+], optional = true }
+
+# - Conversion of public keys from Ed25519 to X25519
+curve25519-dalek = { version = "5", features = ["zeroize"], optional = true }
+
+# Async I/O
+futures = { version = "0.3", optional = true }
+pin-project = "1"
+
+# Common CLI dependencies
+pinentry = { version = "0.8", optional = true }
+
+# Dependencies used internally:
+# (Breaking upgrades to these are usually backwards-compatible, but check MSRVs.)
+bech32 = "0.12"
+cipher = { version = "0.5", features = ["alloc", "zeroize"] }
+cookie-factory = "0.3.1"
+hkdf = "0.13"
 hpke = { version = "0.15.2", default-features = false, features = [
     "alloc",
     "chacha",
@@ -52,31 +58,94 @@ hpke = { version = "0.15.2", default-features = false, features = [
     "nistp",
     "x25519",
 ] }
-
-# - scrypt from RFC 7914
-scrypt = { version = "0.12", default-features = false }
-
-# - CSPRNG
-rand = "0.10"
-
-# - Key encoding
-bech32 = "0.12"
-
-# Parsing
-cookie-factory = "0.3.1"
+ml-kem = { version = "0.3", features = ["zeroize"] }
 nom = { version = "8", default-features = false, features = ["alloc"] }
-
-# Secret management
-pinentry = "0.8"
-secrecy = "0.10"
+p256 = { version = "0.14", default-features = false, features = ["arithmetic"] }
+scrypt = { version = "0.12", default-features = false }
+# scrypt does not forward Salsa20's zeroize feature.
+salsa20 = { version = "0.11", features = ["zeroize"] }
+sha2 = { version = "0.11", features = ["zeroize"] }
+sha3 = { version = "0.12", features = ["zeroize"] }
 subtle = "2.6"
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
 zeroize = "1"
 
-# Compression
+# OpenSSH-specific dependencies:
+# - RSAES-OAEP from RFC 8017 with SHA-256 and MGF1
+num-traits = { version = "0.2", optional = true }
+
+# - Encrypted keys
+aes = { version = "0.9", optional = true }
+aes-gcm = { version = "0.11", features = ["zeroize"], optional = true }
+bcrypt-pbkdf = { version = "0.11", features = ["zeroize"], optional = true }
+# bcrypt-pbkdf does not forward Blowfish's zeroize feature.
+blowfish = { version = "0.10", features = ["zeroize"], optional = true }
+cbc = { version = "0.2", features = ["zeroize"], optional = true }
+ctr = { version = "0.10", features = ["zeroize"], optional = true }
+
+# scrypt Performance timer
+web-sys = { version = "0.3", optional = true, features = [
+    "Window",
+    "Performance",
+] }
+
+# Async I/O
+memchr = { version = "2.5", optional = true }
+
+# Common CLI dependencies
+console = { version = "0.16", default-features = false, optional = true, features = ["std"] }
+is-terminal = { version = "0.4", optional = true }
+rpassword = { version = "7", optional = true }
+
+[target.'cfg(any(unix, windows))'.dependencies]
+# Plugin management
+which = { version = "8", optional = true }
+wsl = { version = "0.1", optional = true }
+
+[dev-dependencies]
 flate2 = "1"
+futures-test = "0.3"
+hex = "0.4"
+proptest = "1"
+test-case = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
-# Optional terminal helpers
-console = { version = "0.16", default-features = false }
+[features]
+default = ["legacy"]
+armor = []
+async = ["dep:futures", "dep:memchr"]
+cli-common = ["dep:console", "dep:is-terminal", "dep:pinentry", "dep:rpassword"]
+legacy = ["legacy-decrypt"]
+legacy-decrypt = []
+plugin = ["dep:tempfile", "dep:which", "dep:wsl"]
+ssh = [
+    "dep:aes",
+    "dep:aes-gcm",
+    "dep:bcrypt-pbkdf",
+    "dep:blowfish",
+    "dep:cbc",
+    "dep:ctr",
+    "dep:curve25519-dalek",
+    "dep:num-traits",
+    "dep:rsa",
+]
+unstable = []
+web-sys = ["dep:web-sys"]
 
-[workspace.lints.rust]
+[lib]
+bench = false
+
+[[test]]
+name = "test_vectors"
+required-features = ["legacy-decrypt", "ssh"]
+
+[[test]]
+name = "testkit"
+required-features = ["armor", "async", "legacy-decrypt"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }

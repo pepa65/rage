@@ -1,5 +1,5 @@
 #![no_main]
-use age_core::format::{read, write};
+use age::core::format::{read, write};
 use cookie_factory::r#gen;
 use libfuzzer_sys::fuzz_target;
 

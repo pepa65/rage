@@ -32,9 +32,6 @@ theirs = "crypto-reviewed"
 [policy.age]
 audit-as-crates-io = false
 
-[policy.age-core]
-audit-as-crates-io = false
-
 [[exemptions.aead]]
 version = "0.6.1"
 criteria = "safe-to-deploy"
