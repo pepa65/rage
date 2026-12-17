@@ -11,6 +11,7 @@
 ## Terms (not to be localized)
 
 -age = age
+-age-plugin- = age-plugin-
 -rage = rage
 
 -scrypt-recipient = scrypt::Recipient

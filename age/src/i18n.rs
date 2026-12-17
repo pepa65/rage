@@ -34,39 +34,12 @@ macro_rules! fl {
     }};
 }
 
-/// age-localized version of the write! macro.
-#[doc(hidden)]
-#[macro_export]
-macro_rules! wfl {
-    ($f:ident, $message_id:literal) => {
-        write!($f, "{}", $crate::fl!($message_id))
-    };
-
-    ($f:ident, $message_id:literal, $($args:expr),* $(,)?) => {
-        write!($f, "{}", $crate::fl!($message_id, $($args), *))
-    };
-}
-
-/// age-localized version of the writeln! macro.
-#[doc(hidden)]
-#[macro_export]
-macro_rules! wlnfl {
-    ($f:ident, $message_id:literal) => {
-        writeln!($f, "{}", $crate::fl!($message_id))
-    };
-
-    ($f:ident, $message_id:literal, $($args:expr),* $(,)?) => {
-        writeln!($f, "{}", $crate::fl!($message_id, $($args), *))
-    };
-}
-
 /// Returns the [`Localizer`] to be used for localizing this library.
 ///
 /// # Examples
 ///
 /// ```
-/// // Fetch the set of languages that the user's desktop environment requests.
-/// let requested_languages = i18n_embed::DesktopLanguageRequester::requested_languages();
+/// let requested_languages = ["fr".parse().unwrap()];
 ///
 /// // Localize the age crate based on the requested languages.
 /// //
