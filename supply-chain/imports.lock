@@ -239,7 +239,7 @@ delta = "0.3.27 -> 0.3.31"
 who = "Pat Hickey <pat@moreproductive.org>"
 criteria = "safe-to-deploy"
 delta = "0.3.27 -> 0.3.31"
-notes = "New waker_ref module contains \"FIXME: panics on Arc::clone / refcount changes could wreak havoc...\" comment, but this corner case feels low risk."
+notes = 'New waker_ref module contains "FIXME: panics on Arc::clone / refcount changes could wreak havoc..." comment, but this corner case feels low risk.'
 
 [[audits.bytecode-alliance.audits.gimli]]
 who = "Alex Crichton <alex@alexcrichton.com>"
@@ -645,8 +645,8 @@ who = "Lukasz Anforowicz <lukasza@chromium.org>"
 criteria = "safe-to-deploy"
 version = "1.0.35"
 notes = """
-Grepped for \"unsafe\", \"crypt\", \"cipher\", \"fs\", \"net\" - there were no hits
-(except for benign \"net\" hit in tests and \"fs\" hit in README.md)
+Grepped for "unsafe", "crypt", "cipher", "fs", "net" - there were no hits
+(except for benign "net" hit in tests and "fs" hit in README.md)
 """
 aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
 
@@ -1678,7 +1678,7 @@ delta = "1.2.2 -> 1.2.3"
 notes = """
 Changes to `unsafe` code are to replace individual `target_os` cfg flags for
 Apple targets that gate functions containing `unsafe` blocks, with a
-`target_vendor = \"apple\"`.
+`target_vendor = "apple"`.
 """
 aggregated-from = "https://raw.githubusercontent.com/zcash/wallet/main/supply-chain/audits.toml"
 
@@ -1723,7 +1723,7 @@ criteria = "safe-to-deploy"
 delta = "0.2.0 -> 0.2.1"
 notes = """
 - Changes to `unsafe` code blocks are just formatting.
-- Changes to `extern fn`s are to declare them explicitly as `extern \"C\" fn`s.
+- Changes to `extern fn`s are to declare them explicitly as `extern "C" fn`s.
 """
 aggregated-from = "https://raw.githubusercontent.com/zcash/zcash/master/qa/supply-chain/audits.toml"
 

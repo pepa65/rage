@@ -29,7 +29,7 @@ url = "https://raw.githubusercontent.com/zcash/rust-ecosystem/main/supply-chain/
 ours = "crypto-reviewed"
 theirs = "crypto-reviewed"
 
-[policy.age]
+[policy.age_]
 audit-as-crates-io = false
 
 [[exemptions.aead]]

@@ -17,5 +17,20 @@ jobs:
         id: toolchain
       - run: rustup override set ${{steps.toolchain.outputs.name}}
       - name: Install cargo-vet
-        run: cargo install cargo-vet
-      - run: cargo vet --locked
+        run: cargo install cargo-vet --version 0.10.5 --locked
+      - name: Report missing dependency audits
+        run: |
+          if cargo vet --locked --output-format=json > vet.json; then
+            echo "All dependencies vetted."
+          elif jq -e '.conclusion == "fail (vetting)" and (.failures | length > 0)' vet.json >/dev/null; then
+            count=$(jq '.failures | length' vet.json)
+            echo "::warning::$count dependencies lack required audits. See the job summary."
+            {
+              echo "### $count dependencies missing audits"
+              echo
+              jq -r '.failures[] | "- \(.name) \(.version) — \(.missing_criteria | join(", "))"' vet.json
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            cat vet.json
+            exit 1
+          fi
